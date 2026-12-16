@@ -16,7 +16,7 @@ Controle leve de entregas por fase. Especificação completa em [`docs/specs/air
 
 ## Fase 3 — Documentação & Justificativas Técnicas
 - [x] `#TASK-09` Redigir 4 micro-ADRs em `docs/adr/` (Gradle/Catalog, Spotless/ktfmt, Detekt, Git Hooks + CI)
-- [ ] `#TASK-10` Redigir `README.md` completo com matriz comparativa, guia de uso e evidências de qualidade
+- [x] `#TASK-10` Redigir `README.md` completo com matriz comparativa, guia de uso e evidências de qualidade
 
 ## Fase 4 — Visualizador Web (HTML/CSS/JS)
 - [ ] `#TASK-11` Implementar `JsonReportExporter` exportando `web/data/simulation-report.json`
