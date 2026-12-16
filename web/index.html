@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airport Simulation Mini — Painel de Controle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho enxuto -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Airport Simulation Mini</h1>
+          <p class="brand-subtitle" id="airportMeta">Carregando configuração do pátio...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="shortcut-hint" title="Use Espaço para Play/Pause e as setas ← → para navegar">Atalhos: ← → Espaço</span>
+        <label class="file-btn" for="jsonFileInput">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Carregar JSON</span>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- Barra de Controles de Linha do Tempo -->
+    <section class="controls-bar" aria-label="Controles de reprodução da simulação">
+      <div class="transport-buttons">
+        <button type="button" class="ctrl-btn" id="btnReset" title="Voltar ao início (Home)">
+          <span aria-hidden="true">⏮</span>
+          <span class="sr-only">Início</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="btnPrev" title="Minuto anterior (←)">
+          <span aria-hidden="true">◀</span>
+          <span>Anterior</span>
+        </button>
+        <button type="button" class="ctrl-btn ctrl-btn-primary" id="btnPlayPause" title="Iniciar ou pausar reprodução automática (Espaço)">
+          <span id="playIcon" aria-hidden="true">▶</span>
+          <span id="playLabel">Auto Play</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="btnNext" title="Próximo minuto (→)">
+          <span>Avançar</span>
+          <span aria-hidden="true">▶</span>
+        </button>
+      </div>
+
+      <div class="timeline-scrubber">
+        <div class="tick-readout">
+          <span class="tick-badge" id="tickBadge">T+01</span>
+          <span class="tick-total" id="tickTotal">de T+16</span>
+        </div>
+        <input
+          type="range"
+          id="tickSlider"
+          min="1"
+          max="16"
+          value="1"
+          step="1"
+          aria-label="Selecionar minuto da simulação"
+        />
+      </div>
+
+      <div class="speed-group" role="group" aria-label="Velocidade do Auto Play">
+        <span class="speed-label">Ritmo:</span>
+        <button type="button" class="speed-pill" data-speed="2000">0.5x</button>
+        <button type="button" class="speed-pill is-active" data-speed="1100">1x</button>
+        <button type="button" class="speed-pill" data-speed="550">2x</button>
+      </div>
+    </section>
+
+    <!-- Palco Principal + Log ao Lado -->
+    <main class="workspace-grid">
+      <!-- Coluna Esquerda: Representação Visual Gamificada e Limpa -->
+      <section class="airport-stage" aria-label="Mapa visual da pista e portões">
+        <!-- Zona Aérea: Órbita e Partidas Concluídas -->
+        <div class="airspace-row">
+          <div class="zone-card">
+            <div class="zone-header">
+              <span class="zone-title">Em Órbita (Aproximação)</span>
+              <span class="count-pill pill-orbit" id="orbitCount">0</span>
+            </div>
+            <div class="token-list" id="orbitList"></div>
+          </div>
+
+          <div class="zone-card">
+            <div class="zone-header">
+              <span class="zone-title">Voos Concluídos</span>
+              <span class="count-pill pill-completed" id="completedCount">0/0</span>
+            </div>
+            <div class="token-list" id="completedList"></div>
+          </div>
+        </div>
+
+        <!-- Zona Central: Pista Compartilhada -->
+        <div class="runway-section">
+          <div class="zone-header">
+            <div class="runway-title-group">
+              <span class="zone-title" id="runwayLabel">Pista 09L</span>
+              <span class="rule-hint">Exclusão mútua (R1)</span>
+            </div>
+            <span class="status-pill status-free" id="runwayStatusPill">LIVRE</span>
+          </div>
+
+          <div class="runway-strip" id="runwayStrip">
+            <span class="runway-marking runway-marking-left" aria-hidden="true">09L</span>
+            <div class="runway-centerline" aria-hidden="true"></div>
+            <div class="runway-stage-slot" id="runwaySlot"></div>
+            <span class="runway-marking runway-marking-right" aria-hidden="true">27R</span>
+          </div>
+        </div>
+
+        <!-- Conector sutil Pista <-> Pátio -->
+        <div class="taxiway-bar" aria-hidden="true">
+          <span class="taxiway-line"></span>
+          <span class="taxiway-caption">Pátio de Manobras &amp; Portões</span>
+          <span class="taxiway-line"></span>
+        </div>
+
+        <!-- Zona Inferior: Portões (G1, G2, G3) -->
+        <div class="gates-section">
+          <div class="gates-header">
+            <span class="zone-title">Portões de Embarque</span>
+            <span class="takeoff-queue-indicator" id="takeoffQueueInfo">Fila de decolagem: vazia</span>
+          </div>
+          <div class="gates-grid" id="gatesGrid"></div>
+        </div>
+
+        <!-- Legenda enxuta -->
+        <footer class="stage-legend" aria-label="Legenda de estados">
+          <span class="legend-item"><i class="dot dot-orbit"></i>Órbita</span>
+          <span class="legend-item"><i class="dot dot-landing"></i>Pouso</span>
+          <span class="legend-item"><i class="dot dot-deboarding"></i>Desembarque</span>
+          <span class="legend-item"><i class="dot dot-boarding"></i>Embarque</span>
+          <span class="legend-item"><i class="dot dot-ready"></i>Aguardando Pista</span>
+          <span class="legend-item"><i class="dot dot-takeoff"></i>Decolagem</span>
+        </footer>
+      </section>
+
+      <!-- Coluna Direita: Log Estilo Terminal -->
+      <aside class="terminal-panel" aria-label="Log cronológico da simulação">
+        <div class="terminal-header">
+          <div class="terminal-title-wrap">
+            <span class="terminal-dots" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <h2 class="terminal-title">Log de Operações</h2>
+          </div>
+
+          <div class="log-filter" role="group" aria-label="Modo de exibição do log">
+            <button type="button" class="log-mode-btn is-active" data-log-mode="cumulative">Histórico</button>
+            <button type="button" class="log-mode-btn" data-log-mode="current">Minuto atual</button>
+          </div>
+        </div>
+
+        <div class="terminal-body" id="terminalBody" tabindex="0"></div>
+      </aside>
+    </main>
+
+    <!-- Camada Sob Demanda (Carga pesada recolhida por padrão) -->
+    <section class="on-demand-section" aria-label="Informações detalhadas sob demanda">
+      <!-- Painel Expansível 1: Tabela Completa de Voos -->
+      <div class="drawer-card">
+        <div class="drawer-bar">
+          <div>
+            <h2 class="drawer-title">Plano &amp; Estado Completo dos Voos</h2>
+            <p class="drawer-subtitle">Tempos programados de chegada, desembarque/embarque (R4) e estado individual no minuto selecionado.</p>
+          </div>
+          <button
+            type="button"
+            class="expand-btn"
+            data-target="flightsDrawerBody"
+            aria-expanded="false"
+            aria-controls="flightsDrawerBody"
+          >
+            + Expandir
+          </button>
+        </div>
+        <div class="drawer-body" id="flightsDrawerBody" hidden>
+          <div class="table-wrap">
+            <table class="flights-table">
+              <thead>
+                <tr>
+                  <th>Voo</th>
+                  <th>Chegada Programada</th>
+                  <th>Desembarque (R4)</th>
+                  <th>Embarque (R4)</th>
+                  <th>Portão Atual</th>
+                  <th>Estado no Minuto</th>
+                  <th>Tempo Restante</th>
+                </tr>
+              </thead>
+              <tbody id="flightsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel Expansível 2: Telemetria & Regras de Ouro -->
+      <div class="drawer-card">
+        <div class="drawer-bar">
+          <div>
+            <h2 class="drawer-title">Telemetria &amp; Regras de Operação (R1–R4)</h2>
+            <p class="drawer-subtitle">Indicadores acumulados de segurança, uso de pista e resumo das invariantes do controlador.</p>
+          </div>
+          <button
+            type="button"
+            class="expand-btn"
+            data-target="telemetryDrawerBody"
+            aria-expanded="false"
+            aria-controls="telemetryDrawerBody"
+          >
+            + Expandir
+          </button>
+        </div>
+        <div class="drawer-body" id="telemetryDrawerBody" hidden>
+          <div class="metrics-grid" id="metricsGrid"></div>
+          <div class="rules-grid">
+            <div class="rule-box">
+              <strong>R1 · Anticolisão na Pista</strong>
+              <p>No máximo 1 aeronave utiliza a pista por minuto (pouso ou decolagem).</p>
+            </div>
+            <div class="rule-box">
+              <strong>R2 · Prioridade de Pouso</strong>
+              <p>Havendo portão livre, aeronaves em órbita pousam antes das que aguardam decolagem.</p>
+            </div>
+            <div class="rule-box">
+              <strong>R3 · Portões &amp; Anti-Deadlock</strong>
+              <p>Com todos os portões cheios, pousos aguardam em órbita e decolagens liberam vaga imediatamente.</p>
+            </div>
+            <div class="rule-box">
+              <strong>R4 · Tempos Exatos de Solo</strong>
+              <p>Cada voo cumpre integralmente os minutos configurados de desembarque e embarque no portão.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bundle JS local para abertura direta via file:// sem erro de CORS -->
+  <script src="data/simulation-report.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
