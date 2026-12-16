@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+set -eu
+
+echo "[pre-commit] Executando verificacoes de formatacao (Spotless), lint (Detekt) e testes..."
+
+if [ ! -f "./gradlew" ]; then
+  echo "[pre-commit] ERRO: ./gradlew nao encontrado na raiz do repositorio."
+  exit 1
+fi
+
+./gradlew spotlessCheck detekt test --console=plain
+
+echo "[pre-commit] Todas as verificacoes passaram!"
