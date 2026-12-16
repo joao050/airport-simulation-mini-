@@ -11,7 +11,7 @@ Controle leve de entregas por fase. Especificação completa em [`docs/specs/air
 ## Fase 2 — Núcleo da Simulação (Kotlin + JUnit 5)
 - [x] `#TASK-05` Modelar domínio e invariantes (`AirportConfig`, `FlightPlan`, `SimulationEvent`, `TickSnapshot`, `SimulationResult`)
 - [x] `#TASK-06` Implementar `AirportSimulator.run(...)` com as 4 regras de ouro (6 aviões, 3 portões, 1 pista compartilhada)
-- [ ] `#TASK-07` Implementar suíte JUnit 5 cobrindo anticolisão (R1), prioridade de pouso (R2), portões/anti-deadlock (R3) e tempos (R4)
+- [x] `#TASK-07` Implementar suíte JUnit 5 cobrindo anticolisão (R1), prioridade de pouso (R2), portões/anti-deadlock (R3) e tempos (R4)
 - [ ] `#TASK-08` Implementar `ConsoleTimelineRenderer` e `Main.kt` com saída cronológica no terminal
 
 ## Fase 3 — Documentação & Justificativas Técnicas

@@ -5,6 +5,7 @@ class AirportSimulator {
         var status: FlightStatus = FlightStatus.SCHEDULED
         var assignedGate: String? = null
         var remainingStageMinutes: Int = 0
+        var landedAtMinute: Int = Int.MAX_VALUE
     }
 
     private class SimulationContext(
@@ -54,7 +55,7 @@ class AirportSimulator {
     }
 
     private fun advanceGroundOperations(minute: Int, ctx: SimulationContext) {
-        for (state in ctx.states) {
+        for (state in ctx.states.sortedBy { it.landedAtMinute }) {
             when (state.status) {
                 FlightStatus.DEBOARDING -> {
                     state.remainingStageMinutes -= 1
@@ -140,6 +141,7 @@ class AirportSimulator {
             val state = ctx.landingQueue.removeFirst()
             state.status = FlightStatus.LANDING
             state.assignedGate = nextFreeGate
+            state.landedAtMinute = minute
             ctx.events +=
                 SimulationEvent(
                     minute = minute,
@@ -169,11 +171,15 @@ class AirportSimulator {
                     it.status == FlightStatus.LANDING || it.status == FlightStatus.TAKING_OFF
                 }
                 .map { it.plan.flightId }
-        val gateAssignments =
+        val rawGateMap =
             ctx.states
                 .mapNotNull { state ->
                     state.assignedGate?.let { gate -> gate to state.plan.flightId }
                 }
+                .toMap()
+        val gateAssignments =
+            ctx.config.gateNames
+                .mapNotNull { gate -> rawGateMap[gate]?.let { flightId -> gate to flightId } }
                 .toMap()
         val flightSnapshots =
             ctx.states.map { state ->

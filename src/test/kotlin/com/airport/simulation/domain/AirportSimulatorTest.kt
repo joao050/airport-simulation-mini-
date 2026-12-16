@@ -145,4 +145,72 @@ class AirportSimulatorTest {
             assertEquals(plan.boardingMinutes, states.count { it == FlightStatus.BOARDING })
         }
     }
+
+    @Test
+    fun `run preserves FIFO takeoff precedence by landing order when input schedule is unsorted`() {
+        val lateInSchedule =
+            FlightPlan("G31002", arrivalMinute = 2, deboardingMinutes = 1, boardingMinutes = 1)
+        val earlyInSchedule =
+            FlightPlan("LA3001", arrivalMinute = 1, deboardingMinutes = 2, boardingMinutes = 1)
+
+        val result = simulator.run(flights = listOf(lateInSchedule, earlyInSchedule))
+
+        assertEquals(listOf("G1", "G2"), result.ticks[2].gateAssignments.keys.toList())
+        assertEquals(listOf("LA3001"), result.ticks[4].runwayOccupants)
+        assertEquals(listOf("G31002"), result.ticks[4].waitingToTakeoff)
+        assertEquals(listOf("G31002"), result.ticks[5].runwayOccupants)
+    }
+
+    @Test
+    fun `run survives 8-flight simultaneous burst without R1 collision or R3 deadlock`() {
+        val burstFlights =
+            (1..8).map { index ->
+                FlightPlan(
+                    flightId = "FL0$index",
+                    arrivalMinute = 1,
+                    deboardingMinutes = 2,
+                    boardingMinutes = 2,
+                )
+            }
+
+        val result = simulator.run(config = AirportConfig(gateCount = 3), flights = burstFlights)
+
+        assertEquals(7, result.ticks[0].waitingToLand.size)
+        assertEquals(3, result.ticks[2].occupiedGates)
+        assertEquals(5, result.ticks[2].waitingToLand.size)
+        assertTrue(result.ticks.all { it.runwayOccupants.size <= 1 })
+        assertTrue(result.ticks.all { it.occupiedGates <= 3 })
+        assertTrue(result.ticks.last().flights.all { it.status == FlightStatus.COMPLETED })
+
+        val landingOrder =
+            result.events.filter { it.type == EventType.LANDING_STARTED }.map { it.flightId }
+        assertEquals(burstFlights.map { it.flightId }, landingOrder)
+    }
+
+    @Test
+    fun `run advances across idle gaps between waves and preserves exact R4 stage counts`() {
+        val wave1 =
+            FlightPlan("LA3001", arrivalMinute = 1, deboardingMinutes = 1, boardingMinutes = 1)
+        val wave2 =
+            FlightPlan("AD4002", arrivalMinute = 8, deboardingMinutes = 3, boardingMinutes = 2)
+        val flights = listOf(wave1, wave2)
+
+        val result = simulator.run(flights = flights)
+
+        assertEquals(15, result.totalMinutes)
+        assertTrue(result.ticks[5].runwayOccupants.isEmpty())
+        assertEquals(0, result.ticks[5].occupiedGates)
+        assertEquals(FlightStatus.SCHEDULED, result.ticks[6].flights[1].status)
+
+        for (plan in flights) {
+            val statuses =
+                result.ticks.map { tick ->
+                    tick.flights.first { it.flightId == plan.flightId }.status
+                }
+            assertEquals(1, statuses.count { it == FlightStatus.LANDING })
+            assertEquals(plan.deboardingMinutes, statuses.count { it == FlightStatus.DEBOARDING })
+            assertEquals(plan.boardingMinutes, statuses.count { it == FlightStatus.BOARDING })
+            assertEquals(1, statuses.count { it == FlightStatus.TAKING_OFF })
+        }
+    }
 }
