@@ -40,7 +40,7 @@ SCHEDULED ──▶ WAITING_TO_LAND ──▶ LANDING (1 min, Pista + reserva Po
 ### Arquitetura em Módulos Profundos
 
 - `com.airport.simulation.domain`: `AirportSimulator.run(config, flights) -> SimulationResult` encapsula validações de entrada, filas FIFO, máquina de estados e invariantes estruturais (`AirportConfig`, `FlightPlan`, `SimulationEvent`, `TickSnapshot`, `SimulationResult`).
-- `com.airport.simulation.output`: *Adapters* de saída desacoplados que consomem o contrato imutável `SimulationResult` (`ConsoleTimelineRenderer` nesta fase; `JsonReportExporter` previsto na Fase 4).
+- `com.airport.simulation.output`: *Adapters* de saída desacoplados que consomem o contrato imutável `SimulationResult` (`ConsoleTimelineRenderer` para o terminal e `JsonReportExporter` exportando `web/data/simulation-report.json` + `simulation-report.js`).
 
 ---
 
@@ -77,6 +77,12 @@ Ativa os hooks versionados de `.githooks/` (`pre-commit` e `commit-msg`):
 | **Checar formatação (sem alterar)** | `./gradlew spotlessCheck` | `.\gradlew.bat spotlessCheck` |
 | **Rodar análise estática (Detekt)** | `./gradlew detekt` | `.\gradlew.bat detekt` |
 | **Rodar suíte de testes (JUnit 5)** | `./gradlew test` | `.\gradlew.bat test` |
+
+### Visualizador Web (`web/index.html`)
+
+Após rodar `./gradlew run` (ou usando o bundle padrão já incluído em `web/data/simulation-report.js`):
+- **Abertura direta:** dê duplo clique em `web/index.html` no navegador (funciona via `file://` sem servidor externo); ou
+- **Servidor estático opcional:** sirva a pasta `web/` em qualquer servidor HTTP local para leitura direta de `web/data/simulation-report.json` (ou carregue outro relatório pelo botão **Carregar JSON** no topo do painel).
 
 ---
 
@@ -129,10 +135,11 @@ Colisoes na pista: 0
 - **Spotless (`ktfmt`):** `spotlessKotlinCheck` e `spotlessKotlinGradleCheck` verdes.
 - **Detekt:** `0 issues` com `maxIssues: 0` e `warningsAsErrors: true` (`config/detekt/detekt.yml`).
 - **Compilador Kotlin:** `allWarningsAsErrors = true` com zero warnings.
-- **Suíte JUnit 5 (`18/18 PASSED`):**
+- **Suíte JUnit 5 (`21/21 PASSED`):**
   - `AirportSimulatorTest` (9 testes): cenário padrão 6 voos, exclusão mútua R1, prioridade de pouso R2, lotação de portões/anti-deadlock R3, tempos exatos R4, rajada simultânea de 8 voos, preservação FIFO, lacunas ociosas, entradas inválidas e `maxTicks`.
   - `DomainModelInvariantsTest` (5 testes): invariantes estruturais de `AirportConfig`, `FlightPlan`, `SimulationEvent`, `TickSnapshot` e `SimulationResult`.
   - `ConsoleTimelineRendererTest` (3 testes): cabeçalho, ticks/filas/eventos e resumo final determinístico.
+  - `JsonReportExporterTest` (3 testes): serialização JSON estruturada com escape de caracteres, linha do tempo completa e exportação do bundle web (`simulation-report.json` + `simulation-report.js`).
   - `SmokeTest` (1 teste): sanidade da execução JUnit 5.
 - **Proteção de Commits & CI:** `.githooks/pre-commit` + `.githooks/commit-msg` ativos localmente e espelhados em [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -157,8 +164,9 @@ airport-simulation-mini/
 │   ├── main/kotlin/com/airport/simulation/
 │   │   ├── Main.kt
 │   │   ├── domain/                   # AirportSimulator e modelos/invariantes
-│   │   └── output/                   # ConsoleTimelineRenderer
+│   │   └── output/                   # ConsoleTimelineRenderer e JsonReportExporter
 │   └── test/kotlin/com/airport/simulation/
+├── web/                              # Painel visual estático (index.html, styles.css, app.js)
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── PROJECT_TASKS.md                  # Controle de entregas por fase
@@ -174,4 +182,4 @@ Acompanhamento detalhado em [`PROJECT_TASKS.md`](PROJECT_TASKS.md) e especifica�
 - [x] **Fase 1:** Fundação & Toolchain (Gradle/Catalog, Spotless/ktfmt, Detekt, `.githooks` + CI)
 - [x] **Fase 2:** Núcleo da Simulação (Domínio, R1–R4, JUnit 5 e `ConsoleTimelineRenderer`)
 - [x] **Fase 3:** Documentação & Justificativas Técnicas (4 micro-ADRs + `README.md`)
-- [ ] **Fase 4:** Visualizador Web estático (`JsonReportExporter` + painel HTML/CSS/JS em `web/`)
+- [x] **Fase 4:** Visualizador Web estático (`JsonReportExporter` + painel HTML/CSS/JS em `web/`)

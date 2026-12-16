@@ -19,5 +19,5 @@ Controle leve de entregas por fase. Especificação completa em [`docs/specs/air
 - [x] `#TASK-10` Redigir `README.md` completo com matriz comparativa, guia de uso e evidências de qualidade
 
 ## Fase 4 — Visualizador Web (HTML/CSS/JS)
-- [ ] `#TASK-11` Implementar `JsonReportExporter` exportando `web/data/simulation-report.json`
-- [ ] `#TASK-12` Construir painel estático em `web/` (`index.html`, `styles.css`, `app.js`) reproduzindo a simulação minuto a minuto
+- [x] `#TASK-11` Implementar `JsonReportExporter` exportando `web/data/simulation-report.json`
+- [x] `#TASK-12` Construir painel estático em `web/` (`index.html`, `styles.css`, `app.js`) reproduzindo a simulação minuto a minuto
