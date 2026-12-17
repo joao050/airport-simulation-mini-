@@ -169,6 +169,7 @@ airport-simulation-mini/
 ├── web/                              # Painel visual estático (index.html, styles.css, app.js)
 ├── build.gradle.kts
 ├── settings.gradle.kts
+├── LICENSE                           # Licença MIT
 ├── PROJECT_TASKS.md                  # Controle de entregas por fase
 └── README.md
 ```
@@ -181,5 +182,13 @@ Acompanhamento detalhado em [`PROJECT_TASKS.md`](PROJECT_TASKS.md) e especifica�
 
 - [x] **Fase 1:** Fundação & Toolchain (Gradle/Catalog, Spotless/ktfmt, Detekt, `.githooks` + CI)
 - [x] **Fase 2:** Núcleo da Simulação (Domínio, R1–R4, JUnit 5 e `ConsoleTimelineRenderer`)
-- [x] **Fase 3:** Documentação & Justificativas Técnicas (4 micro-ADRs + `README.md`)
+- [x] **Fase 3:** Documentação & Justificativas Técnicas (4 micro-ADRs + `README.md` + `LICENSE` MIT)
 - [x] **Fase 4:** Visualizador Web estático (`JsonReportExporter` + painel HTML/CSS/JS em `web/`)
+
+---
+
+## 7. Licença
+
+Distribuído sob a licença **MIT**. Consulte o arquivo [`LICENSE`](LICENSE) para o texto completo.
+
+As ferramentas de build, análise estática e testes utilizadas neste repositório (Gradle Wrapper, Kotlin, Spotless/`ktfmt`, Detekt e JUnit 5) operam sob licenças Open Source permissivas compatíveis (Apache-2.0 e EPL-2.0 em escopo exclusivo de testes).
